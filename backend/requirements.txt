@@ -1,0 +1,16 @@
+fastapi==0.108.0
+sqlmodel==0.0.16
+uvicorn==0.24.0
+psycopg2-binary
+python-multipart==0.0.22
+pydantic==2.12.5
+pydantic-settings
+python-jose
+passlib[bcrypt]==1.7.4
+jinja2==3.1.2
+python-dotenv==1.0.0
+openai==2.21.0
+
+# MCP Server (Phase III)
+mcp==1.9.2
+openai-agents==0.0.16

@@ -1,0 +1,215 @@
+# API Contracts: Chatbot UI & Stateless Chat API Foundation
+
+## Overview
+This document defines the API contracts for the chatbot functionality, following REST principles and integrating with the existing authentication system.
+
+## Base URL
+```
+https://api.taskmaster.com/v1
+```
+
+## Authentication
+All endpoints require JWT authentication in the Authorization header:
+```
+Authorization: Bearer <jwt_token>
+```
+
+## Common Headers
+- `Content-Type: application/json`
+- `Accept: application/json`
+
+## Error Format
+All error responses follow this format:
+```json
+{
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "Human-readable error message",
+    "details": {}
+  }
+}
+```
+
+## Endpoints
+
+### POST /api/{user_id}/chat
+Send a message to the AI assistant and receive a response.
+
+#### Path Parameters
+- `user_id` (string, required): The ID of the user making the request. Must match the user ID in the JWT token.
+
+#### Request Body
+```json
+{
+  "message": "string, required: The user's message to the AI assistant",
+  "conversation_id": "string, optional: UUID of existing conversation to continue"
+}
+```
+
+#### Response Codes
+- `200 OK`: Successfully processed the message and returned AI response
+- `400 Bad Request`: Invalid request body or parameters
+- `401 Unauthorized`: Invalid or missing JWT token
+- `403 Forbidden`: User ID in token doesn't match path parameter
+- `404 Not Found`: Conversation ID provided but not found
+- `429 Too Many Requests`: Rate limit exceeded
+- `500 Internal Server Error`: Server error during processing
+
+#### Successful Response (200 OK)
+```json
+{
+  "conversation_id": "UUID of the conversation",
+  "response": "The AI-generated response to the user's message",
+  "timestamp": "ISO 8601 timestamp of when response was generated",
+  "messages": [
+    {
+      "id": "UUID of the message",
+      "role": "Either 'user' or 'assistant'",
+      "content": "Content of the message",
+      "timestamp": "ISO 8601 timestamp of when message was created"
+    }
+  ]
+}
+```
+
+#### Example Request
+```http
+POST /api/123e4567-e89b-12d3-a456-426614174000/chat
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+
+{
+  "message": "What can you help me with today?",
+  "conversation_id": "123e4567-e89b-12d3-a456-426614174001"
+}
+```
+
+#### Example Response
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "conversation_id": "123e4567-e89b-12d3-a456-426614174001",
+  "response": "I can help you manage your tasks, answer questions, and provide productivity tips!",
+  "timestamp": "2026-02-07T10:30:00.000Z",
+  "messages": [
+    {
+      "id": "123e4567-e89b-12d3-a456-426614174002",
+      "role": "user",
+      "content": "What can you help me with today?",
+      "timestamp": "2026-02-07T10:29:55.000Z"
+    },
+    {
+      "id": "123e4567-e89b-12d3-a456-426614174003",
+      "role": "assistant",
+      "content": "I can help you manage your tasks, answer questions, and provide productivity tips!",
+      "timestamp": "2026-02-07T10:30:00.000Z"
+    }
+  ]
+}
+```
+
+### GET /api/{user_id}/conversations
+Retrieve a list of user's conversations.
+
+#### Path Parameters
+- `user_id` (string, required): The ID of the user making the request. Must match the user ID in the JWT token.
+
+#### Query Parameters
+- `limit` (integer, optional): Number of conversations to return (default: 10, max: 50)
+- `offset` (integer, optional): Number of conversations to skip (for pagination)
+
+#### Response Codes
+- `200 OK`: Successfully retrieved conversations
+- `401 Unauthorized`: Invalid or missing JWT token
+- `403 Forbidden`: User ID in token doesn't match path parameter
+- `500 Internal Server Error`: Server error during processing
+
+#### Successful Response (200 OK)
+```json
+{
+  "conversations": [
+    {
+      "id": "UUID of the conversation",
+      "title": "Auto-generated or user-defined title",
+      "created_at": "ISO 8601 timestamp of creation",
+      "updated_at": "ISO 8601 timestamp of last update",
+      "message_count": "Number of messages in the conversation"
+    }
+  ],
+  "total_count": "Total number of conversations for the user",
+  "limit": "Number of conversations returned in this response",
+  "offset": "Offset used for pagination"
+}
+```
+
+### GET /api/{user_id}/conversations/{conversation_id}
+Retrieve a specific conversation and its messages.
+
+#### Path Parameters
+- `user_id` (string, required): The ID of the user making the request. Must match the user ID in the JWT token.
+- `conversation_id` (string, required): The ID of the conversation to retrieve.
+
+#### Response Codes
+- `200 OK`: Successfully retrieved conversation
+- `401 Unauthorized`: Invalid or missing JWT token
+- `403 Forbidden`: User ID in token doesn't match path parameter or user doesn't own conversation
+- `404 Not Found`: Conversation not found
+- `500 Internal Server Error`: Server error during processing
+
+#### Successful Response (200 OK)
+```json
+{
+  "conversation": {
+    "id": "UUID of the conversation",
+    "title": "Auto-generated or user-defined title",
+    "created_at": "ISO 8601 timestamp of creation",
+    "updated_at": "ISO 8601 timestamp of last update"
+  },
+  "messages": [
+    {
+      "id": "UUID of the message",
+      "role": "Either 'user' or 'assistant'",
+      "content": "Content of the message",
+      "timestamp": "ISO 8601 timestamp of when message was created"
+    }
+  ]
+}
+```
+
+## Error Codes
+
+| Code | Description |
+|------|-------------|
+| CHAT_001 | Invalid request body |
+| CHAT_002 | User ID mismatch |
+| CHAT_003 | Conversation not found |
+| CHAT_004 | Message too long |
+| CHAT_005 | Rate limit exceeded |
+| CHAT_006 | AI service unavailable |
+| CHAT_007 | Conversation access denied |
+
+## Versioning Strategy
+- API version is included in the URL path (e.g., `/v1/`)
+- Backward-compatible changes don't increment version number
+- Breaking changes require new version path (e.g., `/v2/`)
+- Deprecation notices provided 3 months before removing endpoints
+
+## Idempotency
+- GET requests are idempotent
+- POST requests are not idempotent (create new resources)
+- PUT requests are idempotent when updating existing resources
+
+## Timeouts & Retries
+- Client should implement timeout of at least 30 seconds for chat requests
+- Server will process requests for up to 60 seconds before timing out
+- Client should implement exponential backoff for retrying failed requests
+
+## Rate Limiting
+- Per-user rate limits: 10 requests per minute
+- Burst allowance: Up to 5 requests in a short period
+- Rate limit headers included in responses:
+  - `X-RateLimit-Limit`: Max requests allowed in window
+  - `X-RateLimit-Remaining`: Remaining requests in current window
+  - `X-RateLimit-Reset`: UTC timestamp when window resets

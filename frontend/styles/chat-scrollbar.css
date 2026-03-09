@@ -1,0 +1,28 @@
+/* Custom scrollbar styles for the chat container */
+.custom-scrollbar {
+  /* Hide the scrollbar entirely */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;  /* IE and Edge */
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* Alternative: Make scrollbar thin and translucent */
+.custom-scrollbar-thin {
+  scrollbar-width: thin; /* Firefox */
+}
+
+.custom-scrollbar-thin::-webkit-scrollbar {
+  width: 6px; /* Chrome, Safari, Opera */
+}
+
+.custom-scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.5); /* slate-400 with opacity */
+  border-radius: 3px;
+}
+
+.custom-scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
